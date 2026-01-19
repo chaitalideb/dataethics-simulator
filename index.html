@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GDPR Ethics Simulator Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-slate-100 font-sans text-slate-900">
+    <div id="app" class="max-w-5xl mx-auto py-12 px-6">
+        
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-black text-indigo-900 tracking-tight">GDPR ETHICS SIMULATOR</h1>
+            <div class="flex justify-center mt-4 border-b border-slate-200">
+                <button @click="view = 'sim'" :class="view === 'sim' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400'" class="px-8 py-3 border-b-2 font-bold uppercase text-xs tracking-widest transition-all">The Test</button>
+                <button @click="view = 'dash'" :class="view === 'dash' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-400'" class="px-8 py-3 border-b-2 font-bold uppercase text-xs tracking-widest transition-all">Admin Dashboard</button>
+            </div>
+        </div>
+
+        <main v-if="view === 'sim'" class="flex justify-center">
+            
+            <section v-if="step === 'register'" class="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-slate-200">
+                <h2 class="text-xl font-bold mb-2">Participant Entry</h2>
+                <p class="text-slate-500 text-sm mb-6">Please enter your details to begin the simulation.</p>
+                <div class="space-y-4">
+                    <input v-model="user.name" type="text" placeholder="Your Full Name" class="w-full p-4 bg-slate-50 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <select v-model="user.domain" class="w-full p-4 bg-slate-50 border rounded-xl outline-none">
+                        <option value="developer">Developer / IT</option>
+                        <option value="financial">Financial Services</option>
+                        <option value="healthcare">Healthcare Professional</option>
+                        <option value="construction">Construction & Site Mgmt</option>
+                    </select>
+                    <button @click="startSim" :disabled="!user.name" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold shadow-lg hover:bg-indigo-700 disabled:opacity-50 transition-all">Start Simulation</button>
+                </div>
+            </section>
+
+            <section v-if="step === 'sim'" class="w-full max-w-2xl bg-white p-10 rounded-2xl shadow-xl border border-slate-200">
+                <div class="flex items-center justify-between mb-8">
+                    <span class="text-xs font-black bg-indigo-100 text-indigo-700 px-3 py-1 rounded uppercase">{{ user.domain }}</span>
+                    <div class="w-32 bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div class="bg-indigo-600 h-full" :style="{width: (currentIdx + 1) * 50 + '%'}"></div>
+                    </div>
+                </div>
+                <h3 class="text-2xl font-bold mb-4">{{ currentScenario.title }}</h3>
+                <p class="text-slate-600 mb-10 text-lg leading-relaxed">{{ currentScenario.desc }}</p>
+                <div class="grid gap-4">
+                    <button v-for="opt in currentScenario.opts" @click="handleChoice(opt.score)" class="p-5 border-2 border-slate-100 rounded-xl text-left hover:border-indigo-500 hover:bg-indigo-50 transition-all font-medium">
+                        {{ opt.text }}
+                    </button>
+                </div>
+            </section>
+
+            <section v-if="step === 'result'" class="text-center bg-white p-12 rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md">
+                <div class="inline-block p-6 bg-indigo-50 rounded-full mb-6">
+                    <span class="text-6xl font-black text-indigo-600">{{ totalScore }}%</span>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">Simulation Complete</h2>
+                <p class="text-slate-500 mb-8">Your ethical decision-making score has been recorded for your organization.</p>
+                <button @click="resetSim" class="w-full py-4 bg-slate-900 text-white rounded-xl font-bold hover:bg-slate-800 transition-all">Try Another Domain</button>
+            </section>
+        </main>
+
+        <main v-if="view === 'dash'" class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="p-8 border-b flex justify-between items-center bg-slate-50">
+                <div>
+                    <h2 class="text-2xl font-bold">User Analytics</h2>
+                    <p class="text-slate-500 text-sm">Real-time compliance monitoring</p>
+                </div>
+                <button @click="downloadCSV" class="bg-green-600 text-white px-5 py-2 rounded-lg text-sm font-bold flex items-center hover:bg-green-700 transition-all">
+                    CSV Export ↓
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-slate-50 text-slate-400 uppercase text-xs font-black">
+                        <tr>
+                            <th class="px-8 py-4 text-left">Participant</th>
+                            <th class="px-8 py-4 text-left">Industry Domain</th>
+                            <th class="px-8 py-4 text-right">GDPR Score</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        <tr v-for="entry in leaderboard" class="hover:bg-slate-50 transition-all">
+                            <td class="px-8 py-5 font-bold text-indigo-900">{{ entry.name }}</td>
+                            <td class="px-8 py-5 capitalize text-slate-500">{{ entry.domain }}</td>
+                            <td class="px-8 py-5 text-right font-black" :class="entry.score >= 80 ? 'text-green-600' : 'text-amber-500'">
+                                {{ entry.score }}%
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div v-if="leaderboard.length === 0" class="p-20 text-center text-slate-300 italic">
+                    No data entries yet.
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    view: 'sim',
+                    step: 'register',
+                    user: { name: '', domain: 'developer' },
+                    currentIdx: 0,
+                    totalScore: 0,
+                    leaderboard: JSON.parse(localStorage.getItem('gdpr_records') || '[]'),
+                    scenarios: {
+                        developer: [
+                            { title: "The Legacy Log Leak", desc: "A client requests a full data purge. You find user emails in the system debug logs stored in an AWS S3 bucket. What do you do?", opts: [{text: "Delete DB records and skip logs to save time.", score: 0}, {text: "Programmatically scrub logs and verify deletion.", score: 50}] },
+                            { title: "Third-Party API", desc: "A new feature requires sending user location to a mapping service based in a non-EU country without an adequacy decision.", opts: [{text: "Ensure SCCs are signed and data is encrypted.", score: 50}, {text: "Just send the data, it's a standard API.", score: 0}] }
+                        ],
+                        financial: [
+                            { title: "Algorithmic Transparency", desc: "A customer is denied a mortgage by your AI. They demand to know the 'human logic' behind the rejection.", opts: [{text: "Provide a detailed report of the weighted factors.", score: 50}, {text: "State the algorithm is a trade secret.", score: 0}] },
+                            { title: "Retention Policy", desc: "A user closed their account 7 years ago. Their data is still in your archive for 'marketing analytics'.", opts: [{text: "Purge data; retention exceeds legal necessity.", score: 50}, {text: "Keep it; data is valuable for AI training.", score: 10}] }
+                        ],
+                        healthcare: [
+                            { title: "Emergency Access", desc: "A researcher wants to access patient records for a life-saving study but doesn't have explicit consent for this specific use.", opts: [{text: "Strictly deny; research requires new consent.", score: 50}, {text: "Grant access since it's for the 'greater good'.", score: 0}] },
+                            { title: "Physical Security", desc: "Nurses are leaving patient charts visible on screens while attending to other beds.", opts: [{text: "Implement auto-lock screens and privacy filters.", score: 50}, {text: "Warn staff verbally but take no technical action.", score: 10}] }
+                        ],
+                        construction: [
+                            { title: "Site Surveillance", desc: "You want to install facial recognition to ensure only certified staff enter dangerous zones.", opts: [{text: "Perform a DPIA and use less intrusive ID badges.", score: 50}, {text: "Deploy immediately; safety overrides privacy.", score: 0}] },
+                            { title: "Employee GPS", desc: "Company phones track location 24/7 to prevent tool theft.", opts: [{text: "Limit tracking to work hours/geofenced sites.", score: 50}, {text: "Monitor 24/7 to ensure total asset security.", score: 0}] }
+                        ]
+                    }
+                }
+            },
+            computed: {
+                currentScenario() {
+                    return this.scenarios[this.user.domain][this.currentIdx];
+                }
+            },
+            methods: {
+                startSim() {
+                    this.step = 'sim';
+                },
+                handleChoice(score) {
+                    this.totalScore += score;
+                    if (this.currentIdx < 1) {
+                        this.currentIdx++;
+                    } else {
+                        this.saveRecord();
+                        this.step = 'result';
+                    }
+                },
+                saveRecord() {
+                    const record = { ...this.user, score: this.totalScore, date: new Date().toISOString() };
+                    this.leaderboard.unshift(record);
+                    localStorage.setItem('gdpr_records', JSON.stringify(this.leaderboard));
+                },
+                downloadCSV() {
+                    let csv = "Name,Domain,Score,Date\n";
+                    this.leaderboard.forEach(row => {
+                        csv += `${row.name},${row.domain},${row.score}%,${row.date}\n`;
+                    });
+                    const blob = new Blob([csv], { type: 'text/csv' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.setAttribute('href', url);
+                    a.setAttribute('download', 'gdpr_compliance_report.csv');
+                    a.click();
+                },
+                resetSim() {
+                    this.step = 'register';
+                    this.currentIdx = 0;
+                    this.totalScore = 0;
+                    this.user.name = '';
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
